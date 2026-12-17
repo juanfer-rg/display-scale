@@ -25,7 +25,7 @@ disable:
 ## Build the zip for extensions.gnome.org.
 pack:
 	@mkdir -p dist
-	gnome-extensions pack --force --out-dir=dist --extra-source=displayConfig.js .
+	gnome-extensions pack --force --out-dir=dist --extra-source=displayConfig.js --extra-source=LICENSE .
 	@echo "dist/$(UUID).shell-extension.zip"
 
 ## Ask Mutter to validate every scale of the first monitor (nothing is applied).

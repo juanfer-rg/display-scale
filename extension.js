@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
+import St from 'gi://St';
 
+import {ensureActorVisibleInScrollView} from 'resource:///org/gnome/shell/misc/animationUtils.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quickSettings.js';
@@ -19,20 +23,45 @@ function isCancelled(e) {
     return e instanceof GLib.Error && e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED);
 }
 
+// The max height is set in stylesheet.css, so that the lists of several monitors
+// don't run off the screen.
+class ScrollSection extends PopupMenu.PopupMenuSection {
+    constructor() {
+        super();
+        this.actor = new St.ScrollView({
+            style_class: 'display-scale-scroll',
+            hscrollbar_policy: St.PolicyType.NEVER,
+            vscrollbar_policy: St.PolicyType.AUTOMATIC,
+            overlay_scrollbars: true,
+            child: this.box,
+        });
+        this.actor._delegate = this;
+    }
+
+    addMenuItem(item, position) {
+        super.addMenuItem(item, position);
+        // St.ScrollView doesn't follow keyboard focus by itself.
+        if (item instanceof PopupMenu.PopupBaseMenuItem) {
+            item.connect('key-focus-in',
+                () => ensureActorVisibleInScrollView(this.actor, item));
+        }
+    }
+}
+
 const ScaleToggle = GObject.registerClass(
 class ScaleToggle extends QuickMenuToggle {
-    _init() {
-        super._init({title: TITLE, iconName: ICON, toggleMode: false});
+    constructor() {
+        super({title: TITLE, iconName: ICON, toggleMode: false});
 
         this.menu.setHeader(ICON, TITLE);
-        this._section = new PopupMenu.PopupMenuSection();
+        this._section = new ScrollSection();
         this.menu.addMenuItem(this._section);
 
         this._state = null;
         this._syncId = 0;
         this._cancellable = new Gio.Cancellable();
 
-        // El botón principal también abre el menú (no hay nada que activar/desactivar).
+        // There is nothing to toggle, so the main button opens the menu too.
         this.connect('clicked', () => this.menu.open());
 
         this._unsubscribe = subscribeMonitorsChanged(() => this._sync());
@@ -69,6 +98,8 @@ class ScaleToggle extends QuickMenuToggle {
 
     _groups() {
         const lms = this._state.logicalMonitors;
+        if (lms.length === 0)
+            return [];
         if (this._state.globalScaleRequired) {
             const primary = lms.find(lm => lm.primary) ?? lms[0];
             return [{
@@ -131,8 +162,8 @@ class ScaleToggle extends QuickMenuToggle {
 
 const ScaleIndicator = GObject.registerClass(
 class ScaleIndicator extends SystemIndicator {
-    _init() {
-        super._init();
+    constructor() {
+        super();
         this.quickSettingsItems.push(new ScaleToggle());
     }
 

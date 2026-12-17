@@ -2,6 +2,7 @@
   "name": "display-scale",
   "version": "1.0.0",
   "private": true,
+  "license": "GPL-2.0-or-later",
   "description": "Development tooling for the Display Scale GNOME Shell extension (not shipped).",
   "type": "module",
   "scripts": {

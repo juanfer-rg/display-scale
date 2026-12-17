@@ -17,7 +17,8 @@ on the active one. Nothing extra: no custom values, no preferences window.
 - **Same options as Settings.** The scales come straight from GNOME for the current resolution, so
   the list changes when the resolution does, and you can only pick scales GNOME accepts.
 - **Several monitors.** Each display gets its own list, titled with its name (for example
-  "Built-in display"). Changing one display moves the others so they stay side by side.
+  "Built-in display"). Changing one display moves the others so they stay side by side. The menu
+  has a fixed maximum height and scrolls when the lists don't fit.
 - **Always up to date.** The menu refreshes when you plug in a monitor or change the scale or
   resolution in Settings.
 - **Safe like Settings.** After you pick a scale, GNOME asks *Keep these display settings?*. Click
@@ -80,3 +81,8 @@ Settings uses:
 That code lives in `displayConfig.js` and only depends on Gio and GLib, so it also runs outside
 GNOME Shell with `gjs` (that is what `make verify` does). `extension.js` builds the Quick Settings
 button and menu.
+
+## License
+
+Display Scale is free software, licensed under the [GNU General Public License](LICENSE), version 2
+or (at your option) any later version (`GPL-2.0-or-later`).

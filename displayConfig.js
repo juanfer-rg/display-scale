@@ -1,5 +1,6 @@
-// Acceso a org.gnome.Mutter.DisplayConfig (misma API en GNOME 46–50).
-// Solo depende de Gio/GLib para poder probarse fuera de gnome-shell con gjs.
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+// Only depends on Gio and GLib, so tests/verify.js can run it outside GNOME Shell.
 
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -14,18 +15,18 @@ const APPLY_TYPE = '(uua(iiduba(ssa{sv}))a{sv})';
 const LAYOUT_MODE_LOGICAL = 1;
 const EPSILON = 0.001;
 
-export const Method = {VERIFY: 0, TEMPORARY: 1, PERSISTENT: 2};
+export const Method = {VERIFY: 0, PERSISTENT: 2};
 
 export function scalesEqual(a, b) {
     return Math.abs(a - b) < EPSILON;
 }
 
-// Igual que Settings: 1.333 -> "133 %", 1.666 -> "166 %".
+// Rounds down like Settings: 1.333 -> "133 %", 1.666 -> "166 %".
 export function formatScale(scale) {
     return `${Math.floor(scale * 100 + EPSILON)} %`;
 }
 
-// gnome-shell y mutter son el mismo proceso: las llamadas deben ser asíncronas.
+// Mutter runs in the GNOME Shell process, so a synchronous call would deadlock.
 function call(method, params, replyType, cancellable) {
     return new Promise((resolve, reject) => {
         Gio.DBus.session.call(
@@ -85,7 +86,6 @@ export async function getState(cancellable = null) {
     };
 }
 
-// Escalas soportadas por todos los monitores indicados (modo actual de cada uno).
 export function commonScales(monitors) {
     const [first, ...rest] = monitors;
     if (!first)
@@ -116,7 +116,7 @@ export async function applyScale(state, indices, scale, method = Method.PERSISTE
 
     for (const i of indices) {
         const lm = lms[i];
-        // En modo lógico las posiciones dependen de la escala: desplazar vecinos.
+        // In logical mode positions depend on the scale, so neighbours must move.
         if (state.layoutMode === LAYOUT_MODE_LOGICAL) {
             const [oldW, oldH] = logicalSize(lm, lm.scale);
             const [newW, newH] = logicalSize(lm, scale);
